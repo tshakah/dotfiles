@@ -1,7 +1,7 @@
 ---
 name: pr-review
 disable-model-invocation: true
-description: Use to review someone else's pull request across correctness, security, test coverage, comments, commit messages, and wider-codebase fit — without touching their branch history or posting anything. Hands the user a severity-grouped list to post themselves. Takes a PR reference (number or URL) as args.
+description: Use to review someone else's pull request across correctness, security, test coverage, whether it actually works, comments, commit messages, and wider-codebase fit — without touching their branch history or posting anything. Hands the user a severity-grouped list to post themselves. Takes a PR reference (number or URL) as args.
 ---
 
 # PR Review
@@ -27,7 +27,7 @@ gh pr view <n> --json number,title,body,author,baseRefName,headRefName,additions
 wt --config-set 'worktree-path="{{ repo_path }}/.claude/worktrees/pr-{{ branch | sanitize }}"' switch pr:<n> --no-cd --no-hooks --format json
 ```
 
-The JSON result's `path` field is the worktree — run every later command, and every agent, there. `--no-cd` stops this from changing the orchestrating shell's directory (doesn't carry between tool calls anyway); `--format json` makes the path reliably parseable instead of scraped from human-readable output. `--no-hooks` skips project `pre-start`/`post-start` hooks (dependency installs, a dev server) — this skill does static review, not a running app.
+The JSON result's `path` field is the worktree — run every later command, and every agent, there. `--no-cd` stops this from changing the orchestrating shell's directory (doesn't carry between tool calls anyway); `--format json` makes the path reliably parseable instead of scraped from human-readable output. `--no-hooks` skips project `pre-start`/`post-start` hooks (dependency installs, a dev server); Step 6 starts what it needs itself.
 
 For a same-repo PR, `wt` checks out a local branch tracking `origin/<branch>`. For a fork PR, it fetches the ref without a tracking branch and points `pushRemote` at the fork. Neither case is reason to push, rebase, or rewrite anything from this worktree — see the rule above.
 
@@ -104,11 +104,27 @@ Correctness and security also get the Step 1b hotspot list, as a hint for where 
 
 A dimension may be skipped only when the diff plainly can't contain that class of defect (e.g. no test dimension on a pure documentation PR). State any skip and its reason in the report.
 
-## Step 6: Report
+## Step 6: Does it actually work
+
+The Step 5 dimensions read the code; this one runs it. Spawn it once the Step 5 agents have finished: the test-coverage agent reverts hunks in the same worktree, and running the app meanwhile would race it.
+
+Give it the worktree path, the resolved intent, and the already-raised list, with the shared preamble from Step 5 ("your dimension" being whether the change achieves its intent) and this body:
+
+> Answer by running the change, not by reading it. Start the project's real runtime from the worktree, using the project's own documented run command (README, `devenv`/`make`/`package.json` scripts). Then work through these:
+>
+> 1. **Outcomes.** Turn the intent into outcomes a user or calling system would observe. Exercise each one against the running change: the request, the action, the observed result.
+> 2. **Real callers.** Find the code on the other side of every interface the diff changes: what calls it, and what it calls. Read it at the version that will actually run against this change, i.e. the release going out next, not just the default branch. Check that what it sends, or expects back, is what the change accepts or returns. Name the repo, file, and tag. An outcome no caller can reach yet (the change accepts an input nothing sends) is a finding, even when the code is right.
+> 3. **Alternatives.** Before reporting any alternative implementation, run it the same way as the original and compare the two on the same inputs. When you can't run it, label it untested.
+>
+> Stop anything you started (containers, servers) before you finish. Done means every outcome and caller ends as one of: **works** (the command and the observed result), **fails** (the input and the observed result), or **not run** (why). Report every "not run" item; don't drop it.
+
+When the project has no runnable form this machine can start (no licence, missing credentials, infrastructure-only change), the agent reports every outcome as not run and says why. That is still a result; don't skip the step.
+
+## Step 7: Report
 
 This skill never posts to the PR. Its job ends at handing the user a list to work through themselves.
 
-Open with a brief context line: CI status from Step 1, and the Step 1b hotspot list if it wasn't empty. These are context, not findings — don't number them.
+Open with a brief context line: CI status from Step 1, the Step 1b hotspot list if it wasn't empty, and what Step 6 ran and couldn't run. These are context, not findings — don't number them. A Step 6 outcome that fails is Blocking. An outcome no caller can reach yet is a Question.
 
 Group by severity, not by agent — the author doesn't care which agent found it:
 
@@ -125,7 +141,7 @@ Each finding: file:line (or commit sha), what's wrong, and why — one to three 
 
 Don't call `gh pr review`, `gh pr comment`, or `gh api` with a write method, and don't offer to post on the user's behalf. Posting, if it happens, is the user's action alone.
 
-## Step 7: Clean up
+## Step 8: Clean up
 
 Remove the worktree once the report is delivered, without asking: `wt remove --format json <path>` (the path from Step 1's JSON result). Keep it only if the user has said they want to, and say in the report that it's still there.
 

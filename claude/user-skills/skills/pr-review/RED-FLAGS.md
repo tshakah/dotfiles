@@ -16,4 +16,7 @@
 - Re-raising a point an existing PR comment already made
 - Posting anything to the PR — this skill only produces a list for the user
 - Re-running the full test suite locally to confirm what CI already reported clean
+- Reporting that the change works from reading it, or checking callers on the default branch instead of the version that will run against it
+- Suggesting an alternative implementation without running it, or without labelling it untested
+- Leaving containers or servers from Step 6 running
 - Treating the Step 1b hotspot list as a finding rather than a scrutiny hint, or skipping full review of files it didn't flag
