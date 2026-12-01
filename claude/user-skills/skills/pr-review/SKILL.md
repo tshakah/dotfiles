@@ -127,6 +127,10 @@ Don't call `gh pr review`, `gh pr comment`, or `gh api` with a write method, and
 
 ## Step 7: Clean up
 
-Offer to remove the worktree: `wt remove --format json <path>` (the path from Step 1's JSON result). Ask first — the user may want to keep poking at the branch. Pass `--no-delete-branch` if they want to keep it after the worktree goes.
+Remove the worktree once the report is delivered, without asking: `wt remove --format json <path>` (the path from Step 1's JSON result). Keep it only if the user has said they want to, and say in the report that it's still there.
+
+Pass `--no-delete-branch` when Step 1's JSON showed `"created_branch": false`: the branch existed locally before the review, so it isn't the review's to delete.
+
+If the user then asks for follow-up work on the branch, create a fresh worktree for it rather than keeping this one around in case.
 
 Before finishing, check the whole run — execution and report both — against [RED-FLAGS.md](RED-FLAGS.md).
