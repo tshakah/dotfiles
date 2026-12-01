@@ -141,6 +141,8 @@ Each finding: file:line (or commit sha), what's wrong, and why — one to three 
 
 Don't call `gh pr review`, `gh pr comment`, or `gh api` with a write method, and don't offer to post on the user's behalf. Posting, if it happens, is the user's action alone.
 
+The report is ready to deliver when every finding has its section number, none repeats a point from Step 4, every dimension that found nothing has said what it checked (send it back if it hasn't), and every Step 6 outcome and caller is marked works, fails, or not run.
+
 ## Step 8: Clean up
 
 Remove the worktree once the report is delivered, without asking: `wt remove --format json <path>` (the path from Step 1's JSON result). Keep it only if the user has said they want to, and say in the report that it's still there.
@@ -149,4 +151,4 @@ Pass `--no-delete-branch` when Step 1's JSON showed `"created_branch": false`: t
 
 If the user then asks for follow-up work on the branch, create a fresh worktree for it rather than keeping this one around in case.
 
-Before finishing, check the whole run — execution and report both — against [RED-FLAGS.md](RED-FLAGS.md).
+Clean-up is done when the worktree is gone (or kept at the user's request and the report says so) and nothing Step 6 started is still running.
