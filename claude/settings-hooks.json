@@ -1,4 +1,15 @@
 {
+  "PreToolUse": [
+    {
+      "matcher": "Bash",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "$HOME/.claude/hooks/no-claude-trailer.sh"
+        }
+      ]
+    }
+  ],
   "PostToolUse": [
     {
       "matcher": "Edit|Write",
@@ -50,6 +61,20 @@
         {
           "type": "command",
           "command": "$HOME/.claude/hooks/caveman-activate.sh"
+        },
+        {
+          "type": "command",
+          "command": "$HOME/.claude/hooks/worktree-guard.sh"
+        }
+      ]
+    }
+  ],
+  "Stop": [
+    {
+      "hooks": [
+        {
+          "type": "command",
+          "command": "$HOME/.claude/hooks/worktree-guard.sh"
         }
       ]
     }
