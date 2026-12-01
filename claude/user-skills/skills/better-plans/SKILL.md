@@ -89,6 +89,7 @@ List the files to be touched and why — a scope boundary, not an implementation
 - Implementation code of any kind
 - Specific function signatures (unless you're specifying a public API contract)
 - Algorithm choices
+- Data structure layouts for anything internal
 - Variable names
 - "Something like `x = foo(y) * 0.15`"
 - Step-by-step implementation instructions ("first do X, then do Y")
@@ -132,4 +133,4 @@ The agent who executes this plan will, for each task:
 
 Your plan is the input to step 1. Write it so the behaviours are clear enough to become test names and assertions directly.
 
-Before handing the plan over, check it against [RED-FLAGS.md](RED-FLAGS.md).
+The plan is ready to hand over when no task contains anything from What a Plan Does Not Contain, every behaviour is a Given/when/outcome, every task has a Needed now and a fit note naming its seam, and any change that breaks every caller at once is split into expand/migrate/contract.
