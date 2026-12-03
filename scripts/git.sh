@@ -113,7 +113,35 @@ elif [[ "$1" == "exdif" || "$1" == "exdiff" ]]; then
     commit="${2-$(git rev-parse HEAD)}"
     command git diff "$commit"~ "$commit"
 elif [[ "$1" == "cleanup" ]]; then
-    command git fetch -p && for branch in $(git for-each-ref --format '%(refname) %(upstream:track)' refs/heads | awk '$2 == "[gone]" {sub("refs/heads/", "", $1); print $1}'); do git branch -D "$branch"; done
+    # A gone branch still checked out in a worktree can't be deleted and breaks git-branchless sync/submit.
+    # git switch carries uncommitted changes across, so a main checkout with any keeps its branch.
+    command git fetch -p || exit 1
+    default_branch=$(git symbolic-ref --short refs/remotes/origin/HEAD)
+    default_branch=${default_branch#origin/}
+    main_worktree=$(git worktree list --porcelain | awk '/^worktree / {print substr($0, 10); exit}')
+    # Removing the worktree this was run from would break every later git call
+    cd "$main_worktree" || exit 1
+    kept=0
+    while IFS=: read -r track branch worktree; do
+        [[ "$track" == "[gone]" ]] || continue
+        if [[ "$worktree" == "$main_worktree" ]]; then
+            if ! git diff --quiet || ! git diff --cached --quiet || ! git switch -q "$default_branch"; then
+                echo -e "\e[33mKeeping $branch: $worktree has uncommitted changes or couldn't switch to $default_branch\e[0m" >&2
+                kept=1
+                continue
+            fi
+            echo -e "\e[34mSwitched $worktree from $branch to $default_branch\e[0m"
+        elif [[ -n "$worktree" ]]; then
+            if ! git worktree remove "$worktree"; then
+                echo -e "\e[33mKeeping $branch: couldn't remove its worktree $worktree\e[0m" >&2
+                kept=1
+                continue
+            fi
+            echo -e "\e[34mRemoved worktree $worktree\e[0m"
+        fi
+        git branch -D "$branch" || kept=1
+    done < <(git for-each-ref --format '%(upstream:track):%(refname:lstrip=2):%(worktreepath)' refs/heads)
+    exit "$kept"
 elif [[ "$1" == "children" ]]; then
     # Find immediate children of the supplied (or current) commit
     parent="${2-$(git rev-parse HEAD)}"

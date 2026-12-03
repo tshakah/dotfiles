@@ -8,7 +8,7 @@ Prefer amending over creating new commits when fixing up work on non-trunk (feat
 
 In a git-branchless repo, work on PR branches from a worktree and follow this routine:
 
-1. Before starting, run `git sync --pull` so the stack is current with the remote. It restacks the whole repo, so run it at the start of a task, not in the middle of the user's own rebase.
+1. Before starting, run `~/source/dotfiles/scripts/git.sh cleanup`, then `git sync --pull` so the stack is current with the remote. Cleanup deletes branches whose remote branch was deleted (normally merged PRs) and their clean worktrees, which otherwise crash sync and submit, and switches a clean main checkout off such a branch onto the default branch. If it exits non-zero, show the user its errors before syncing. Sync restacks the whole repo, so run it at the start of a task, not in the middle of the user's own rebase.
 2. After finishing, run `git restack`, then `git submit`, with no extra arguments. The only exception is `git restack --merge` when there are conflicts, which you resolve yourself.
 
 Never pass a revset or flags to `git submit`, except `--create` for a branch that has never been pushed, and never substitute `git push` for it. If `git restack` does not move a stack, or `git submit` skips a branch, you broke git state: look for two branches on one commit, a branch checked out in another worktree, or a stray temporary branch, remove the cause, and run the plain commands again. Don't leave temporary fix branches next to the PR branch; move the real branch with `git branch -f` or amend in place. Afterwards verify every local branch equals its `origin/` counterpart and report what moved.
