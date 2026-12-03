@@ -107,13 +107,7 @@ The local refactor only sees the file you're in, done by the one reviewer who be
 
 Invoke the `fit-check` skill, passing the test/behaviour just implemented this cycle as its args (a manual description, not a ticket — e.g. "adds validation that patient IDs are UUIDs"). It handles spawning the independent review agent, scoping the diff, and classifying findings as **Amend** / **Discuss**.
 
-**If the fit-check returns findings:**
-
-For **Amend** findings: address only what was flagged — nothing more. Run tests. Run fit-check again.
-
-For **Discuss** findings: stop. Present the finding to the user and ask how to proceed before continuing.
-
-**Recursion cap:** `fit-check` caps at three runs per invocation (initial + two amend cycles). If it still finds Amend issues at the cap, surface them to the user rather than continuing — repeated findings signal a deeper design problem needing human judgment.
+**If the fit-check returns findings:** follow the `fit-check` skill's Handling findings. Every finding, Amend and Discuss, goes to the user before anything is applied, and it caps at three runs.
 
 ### COMMIT — Lock In Green
 
@@ -129,7 +123,11 @@ For **Discuss** findings: stop. Present the finding to the user and ask how to p
 
 ### Repeat
 
-Don't write the next test until fit-check is clean or any Discuss findings are resolved with the user.
+Don't write the next test until fit-check is clean or the user has answered every finding.
+
+### Plan Complete — Offer a Retro
+
+When you're working through a plan and the last cycle of its last task is committed, offer the user a retrospective: they start it by typing `/retro`. Offer it once per plan, never after a single cycle or task, and not for work with no plan. A subagent given only some of a plan's tasks doesn't offer it; it reports its tasks done, and the agent holding the whole plan offers it once every task is complete.
 
 ## Per-Project Overrides
 

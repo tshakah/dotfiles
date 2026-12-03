@@ -41,6 +41,8 @@ State which scope was used before handing off to the review agent, so coverage i
 >
 > **What was intended:** [resolved ticket content, or the manual description]
 >
+> [Re-runs only:] **Settled decisions.** The user has seen and decided these. Don't re-raise one unless you have evidence the decision didn't consider: [each finding the user answered in an earlier run, with their choice and its reason]
+>
 > Run `[the git diff command from the Scope step above]` to see what changed, then explore the codebase as needed.
 >
 > Look for:
@@ -50,7 +52,7 @@ State which scope was used before handing off to the review agent, so coverage i
 > 4. Consequences: anything in the wider codebase that should change because of this — an interface that now needs updating, a related module that has inconsistent behaviour
 > 5. Simplification: for each function, field, clause, and test case in the diff, ask what breaks if deleted, and which behaviour in the task requires it. Look for: redundant checks (a second or third way of verifying the same thing); validation or branches nothing downstream depends on; speculative fields, options or parameters; hand-rolled versions of something the standard library or an existing module already does; tests that pin implementation detail (file layout, line counts, exact escaping) instead of behaviour, or that duplicate another test's coverage; and a pile of edge-case tests with no matching behaviour in the task. Propose the concrete smaller code, or name the specific cases to delete. Also ask what requirement needs the behaviour itself, not just what the code does: machinery whose only user is a fixture the tests invented, or a chain of checks supporting a feature not yet in the codebase, is a deletion candidate even when every piece is internally consistent. Prefer findings that remove code over findings that add it. Every proposed deletion — code, a test, config, or anything else — must say what it would lose: the behaviour, or for a redundant test or config, what it duplicates or depends on it. If it loses nothing, say so, and say how you checked (what still covers the behaviour, what references it).
 >
-> For each finding, say whether it is:
+> For each finding, state the problem first, then the fix, and say whether it is:
 > - **Amend** — fixable now (small, local)
 > - **Discuss** — requires a design decision or changes beyond this diff
 >
@@ -58,11 +60,11 @@ State which scope was used before handing off to the review agent, so coverage i
 
 ## Handling findings
 
-**Amend** findings: address only what was flagged — nothing more. Run tests. Run fit-check again.
+Every finding goes to the human user before anything is applied, **Amend** and **Discuss** alike. Ask through `AskUserQuestion`, one question per finding or tight group, so the user can work through them. Each question stands alone: the problem first, then the proposed change and what it would lose, with options to apply it, apply a named variant, or leave it. Apply nothing until the user answers, then apply exactly what they chose: address only what was flagged, nothing more. An intermediate agent must not decide on the user's behalf, even if it called fit-check. A subagent with no way to ask the user stops and returns every finding unapplied, for the orchestrator to put to the user.
 
-**Discuss** findings: stop. Surface the finding to the human user — not the agent or orchestrator that invoked this skill — and wait for their direction before continuing. An intermediate agent must not decide on the user's behalf, even if it called fit-check.
+After applying the user's choices, run tests, then run fit-check again. Its brief lists the **settled decisions**: every finding the user has answered, with their choice and reason. Only answered findings go on that list, never one the user hasn't seen.
 
-**Recursion cap:** run at most three fit-checks total (initial + two amend cycles). If the third still finds Amend issues, surface them rather than continuing — repeated findings signal a deeper design problem that needs human judgment.
+**Recursion cap:** run at most three fit-checks total (initial + two amend cycles). Put the third run's findings to the user the same way, then stop: no fourth run. Findings that keep coming signal a deeper design problem that needs human judgment.
 
 ## Red flags — stop and reconsider
 
@@ -74,5 +76,7 @@ State which scope was used before handing off to the review agent, so coverage i
 - Accepting "looks fine" without the agent stating what it checked in each of the five look-for categories
 - A fit-check that only asks for more tests, more validation or better names, and proposes no deletions
 - Amending a finding by adding code or test cases without first asking whether the thing could be removed instead
-- Continuing past a Discuss finding without checking in with the human user (an orchestrating agent resolving it alone doesn't count)
+- Applying any finding, Amend or Discuss, before the human user has answered it (an orchestrating agent resolving it alone doesn't count)
+- A question that offers fixes without stating the problem they fix
+- A settled-decisions entry the user never answered
 - More than three fit-check cycles on one change without escalating to the user

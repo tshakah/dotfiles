@@ -127,7 +127,9 @@ The agent who executes this plan will, for each task:
 2. Follow that skill exactly to write failing tests from the task's behaviours, implement minimally, and refactor
 3. Commit
 4. Run a fit-check via a separate agent to verify wider codebase alignment
-5. Amend if the fit-check finds issues (up to two rounds)
+5. Put every fit-check finding to the user and apply what they choose (up to two more rounds), as the `fit-check` skill describes
+
+Once every task is done, the agent holding the whole plan offers the user a retro, which they start by typing `/retro`. That's once per plan, not per task.
 
 **When writing the prompt for an implementing subagent**, don't paraphrase or inline the `better-tdd` skill. Tell the agent to invoke it: `"Before writing any code, invoke the better-tdd skill."` The agent has the Skill tool; use it.
 
