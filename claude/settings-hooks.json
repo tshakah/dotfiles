@@ -19,6 +19,15 @@
           "command": "$HOME/.claude/hooks/entropy-guard.sh"
         }
       ]
+    },
+    {
+      "matcher": "mcp__claude_ai_Atlassian_MCP__.*",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "$HOME/.claude/hooks/atlassian-slim.sh"
+        }
+      ]
     }
   ],
   "WorktreeCreate": [
