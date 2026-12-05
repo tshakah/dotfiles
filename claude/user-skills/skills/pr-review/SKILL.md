@@ -24,10 +24,10 @@ Use `wt` (worktrunk) rather than raw `git worktree`/`git fetch` — it resolves 
 
 ```bash
 gh pr view <n> --json number,title,body,author,baseRefName,headRefName,additions,deletions,changedFiles,statusCheckRollup
-wt --config-set 'worktree-path="{{ repo_path }}/.claude/worktrees/pr-{{ branch | sanitize }}"' switch pr:<n> --no-cd --no-hooks --format json
+wt --config-set 'worktree-path="{{ repo_path }}/.claude/worktrees/pr-{{ branch | sanitize }}"' switch pr:<n> --no-cd --format json
 ```
 
-The JSON result's `path` field is the worktree — run every later command, and every agent, there. `--no-cd` stops this from changing the orchestrating shell's directory (doesn't carry between tool calls anyway); `--format json` makes the path reliably parseable instead of scraped from human-readable output. `--no-hooks` skips project `pre-start`/`post-start` hooks (dependency installs, a dev server); Step 6 starts what it needs itself.
+The JSON result's `path` field is the worktree — run every later command, and every agent, there. `--no-cd` stops this from changing the orchestrating shell's directory (doesn't carry between tool calls anyway); `--format json` makes the path reliably parseable instead of scraped from human-readable output. Project `post-start` hooks run: in a repo whose build cache is gitignored, that hook is what gives the worktree usable `deps/` and `_build/`, and skipping it makes every agent that runs a test pay a full dependency fetch and compile. If a hook copies more than the build cache, scope it with a `.worktreeinclude` in the repo rather than skipping it here.
 
 For a same-repo PR, `wt` checks out a local branch tracking `origin/<branch>`. For a fork PR, it fetches the ref without a tracking branch and points `pushRemote` at the fork. Neither case is reason to push, rebase, or rewrite anything from this worktree — see the rule above.
 
