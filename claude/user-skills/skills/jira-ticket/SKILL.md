@@ -85,7 +85,7 @@ Print the summary, both description sections, the acceptance criteria bullets, a
 
 ## Step 5: Create
 
-`createJiraIssue` with `issueTypeName: "Story"`, `contentFormat: "markdown"`, the two-section description. Then `editJiraIssue` on the new issue to set the Acceptance Criteria field to the ADF payload from Step 2 — the create call's `additional_fields` may not convert markdown for a custom field, so set it as its own follow-up call and confirm the response reflects it.
+`createJiraIssue` with `issueTypeName: "Story"`, `contentFormat: "markdown"`, the two-section description. Always set Team (`customfield_10001`) to Escalate (`4cb039c3-d4ac-40e2-8f80-e7995cfef1a8`), whatever the ticket, without asking. Leave the assignee empty. Then `editJiraIssue` on the new issue to set the Acceptance Criteria field to the ADF payload from Step 2 — the create call's `additional_fields` may not convert markdown for a custom field, so set it as its own follow-up call and confirm the response reflects it.
 
 ## Step 6: Report
 
