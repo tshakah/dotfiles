@@ -6,6 +6,7 @@ $git_commit\
 $git_status\
 $status\
 $fill\
+${custom.nixpkgs}\
 $git_metrics\
 $cmd_duration\
 $time
@@ -18,6 +19,17 @@ $character
 [env_var.SHLVL]
 style = "bold fg:#7FBBB3 bg:#2D353B"
 format = "[$env_value ]($style)"
+
+[custom.nixpkgs]
+shell = ["sh"]
+when = true
+style = "bold fg:#7FBBB3 bg:#2D353B"
+format = "[( $output )]($style)"
+command = '''
+{ if [ -n "$buildInputs$nativeBuildInputs" ]; then printf '%s\n' $buildInputs $nativeBuildInputs; else echo "$PATH" | tr : '\n' | grep '^/nix/store/.*/bin$'; fi; } \
+  | sed -E 's|^/nix/store/[a-z0-9]{32}-||; s|/bin$||; s/^python[0-9.]+-//; s/-(bin|dev|out|man|lib)$//; s/-[0-9][^-]*$//' \
+  | awk 'NF && !seen[$0]++' | paste -sd' ' -
+'''
 
 [directory]
 style = "bold fg:#A7C080 bg:#2D353B"
