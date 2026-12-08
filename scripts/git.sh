@@ -90,6 +90,21 @@ $(echo -e '\e[0m')" yn; do
     done
 }
 
+function remove_untracked_symlinks_if_only_blocker {
+    local worktree="$1" path
+    local -a untracked=()
+
+    git -C "$worktree" diff --quiet && git -C "$worktree" diff --cached --quiet || return 0
+
+    while IFS= read -r -d '' path; do
+        [[ -L "$worktree/$path" ]] || return 0
+        untracked+=("$worktree/$path")
+    done < <(git -C "$worktree" ls-files --others --exclude-standard --directory -z)
+
+    (( ${#untracked[@]} )) && rm -- "${untracked[@]}"
+    return 0
+}
+
 if [[ "$1" == "psuh" ]]; then
     # I frequently mistype `git push` as `git psuh`
     shift # remove the "psuh"
@@ -132,6 +147,7 @@ elif [[ "$1" == "cleanup" ]]; then
             fi
             echo -e "\e[34mSwitched $worktree from $branch to $default_branch\e[0m"
         elif [[ -n "$worktree" ]]; then
+            remove_untracked_symlinks_if_only_blocker "$worktree"
             if ! git worktree remove "$worktree"; then
                 echo -e "\e[33mKeeping $branch: couldn't remove its worktree $worktree\e[0m" >&2
                 kept=1
