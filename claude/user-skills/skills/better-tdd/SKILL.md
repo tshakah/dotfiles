@@ -60,7 +60,7 @@ Never batch. Complete RUNG CHECK → RED → GREEN → REFACTOR → FIT-CHECK �
 
 Two questions before any test is written, because once a test exists both answers are assumed yes:
 
-1. **Does this need to exist?** Name the requirement, acceptance criterion, or existing caller needing it today. No answer: stop and say so; don't write a test for it. With a plan, its Needed-now field already decided this — don't re-litigate. Without one, decide here.
+1. **Does this need to exist?** Name the requirement, acceptance criterion, or existing caller needing it today. No answer: stop and say so; don't write a test for it. A plan task alone isn't an answer: follow its Needed-now back to the requirement or caller.
 2. **Already in this codebase?** A helper, component, service, or pattern already doing this: point to it. No new test or code needed.
 
 Only move to RED when the behaviour needs code that doesn't exist yet.
