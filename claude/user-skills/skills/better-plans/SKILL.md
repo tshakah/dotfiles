@@ -18,7 +18,7 @@ Done when the user has confirmed the intent and answered every marked line. From
 
 ## Step 2: Stress-test the domain before drafting tasks
 
-Before writing a task, call Skill tool twice, for `domain-modeling` and `grilling`, to stress-test spec's terminology and edge cases. Resolve terminology conflicts and genuine edge cases here, at terminology/requirements level — not later, inside a task's Edge cases field, where only requirement-reachable cases belong (see "What a Plan Contains" below).
+Before writing a task, call Skill tool twice, for `domain-modeling` and `grilling`, to stress-test spec's terminology and edge cases. Resolve terminology conflicts and genuine edge cases here, at terminology/requirements level — not later, inside a task's behaviours, where only requirement-reachable cases belong (see "What a Plan Contains" below).
 
 ## The Core Rule
 
@@ -29,6 +29,8 @@ If you write code — even pseudocode, even "something like" code — stop. That
 ## Stance: KISS, YAGNI, POLA
 
 Hold these three while planning. Every task and behaviour must be needed today: by the confirmed intent, a ticket line the user kept, or existing code. A consequence chain ("this needs X, which needs Y, which needs a check on Y") is followed only as far as the requirement at its head is real. If the head is a feature that doesn't exist yet, the chain is not planned. A smaller plan is better, as long as it still meets every criterion.
+
+Before writing each task, name what needs it today: the part of the confirmed intent, a kept ticket line or an existing caller. "A future X might need it" does not count; with no answer, cut the task. Run this check; don't write its answer into the plan, where it only repeats the Intent. A reason the implementer needs (why a restart comes before a reboot, say) goes in the Intent or the fit note.
 
 ## Output: write the plan to a file, don't print it
 
@@ -59,19 +61,16 @@ The finished plan is a deliverable the user hands to an implementing agent later
 
 **Files:** [files that will be touched, with a one-line reason why each one]
 
-**Needed now:** [the part of the confirmed intent, kept ticket line or existing caller that needs this task today. "A future X might need it" does not count; with no answer, cut the task]
-
-**Fit note:** [does this imply changes to existing abstractions? name them, or write "none"]
+**Fit note:** [changes this implies to existing abstractions, dependencies on earlier tasks, and the seam if it differs from the plan's. Leave the field out when there is nothing to say]
 
 **Behaviours:**
 - Given [setup], when [action], [observable outcome]
 - Given [setup], when [action], [observable outcome]
-
-**Edge cases:**
-- [stated as a behaviour, not as code; only those a requirement or a real caller makes reachable]
 ```
 
-Open the plan with the **Intent** the user confirmed in Step 1. End it with a **Non-goals** list: things a thorough plan might include that this one leaves out on purpose, each ticket line the user dropped among them, each with the reason (no current requirement, no caller yet, dropped by the user).
+Edge cases are behaviours like any other, in the same list. Include only those a requirement or a real caller makes reachable.
+
+Open the plan with the **Intent** the user confirmed in Step 1. Name the plan's seam once, after the Intent. End it with a **Non-goals** list, each item with its reason: things the implementer would plausibly build that this plan leaves out on purpose (every ticket line the user dropped is one, since the implementer may read the ticket), and decisions a reader might reopen without the reason written down. Leave out what the behaviours already rule out, and drop the section when nothing qualifies.
 
 ### Behaviours are assertions, not instructions
 
@@ -122,8 +121,8 @@ If yes: flag it in the fit note, or raise it with the user before writing the pl
 A **strangler-fig refactor** is the exception to vertical slicing: one mechanical change (rename a shared column, retype a symbol every caller imports) whose blast radius breaks every caller at once, so no single task can land green alone. Forcing it into the per-task template above makes a task that's permanently red until every caller everywhere updates in the same commit — don't do that. Sequence it in three stages instead, each its own task:
 
 1. **Expand** — add the new form beside the old. Nothing breaks; both forms work.
-2. **Migrate** — move callers over in batches sized by blast radius (per package, per directory). Each batch is its own task, in the normal per-task template (**Needed now** is "the expand task landed"; **Behaviours** describe that batch's callers now using the new form). CI stays green batch to batch: the old form stays live until the last batch lands.
-3. **Contract** — delete the old form, once no caller remains. Its **Needed now** is "every migrate batch landed."
+2. **Migrate** — move callers over in batches sized by blast radius (per package, per directory). Each batch is its own task, in the normal per-task template (its fit note says it depends on the expand task; **Behaviours** describe that batch's callers now using the new form). CI stays green batch to batch: the old form stays live until the last batch lands.
+3. **Contract** — delete the old form, once no caller remains. Its fit note says it depends on every migrate batch.
 
 If even one batch can't be independently green — the old and new forms can't coexist for that slice — keep the three-stage shape, but have affected batches share an integration branch, all gating one final integrate-and-verify task. Green is only promised there, not batch to batch.
 
@@ -146,4 +145,4 @@ Once every task is done, the agent holding the whole plan offers the user a retr
 
 Your plan is the input to step 1. Write it so the behaviours are clear enough to become test names and assertions directly.
 
-The plan is ready to hand over when it opens with the Intent the user confirmed, no task contains anything from What a Plan Does Not Contain, every behaviour is a Given/when/outcome, every task has a Needed now and a fit note naming its seam, and any change that breaks every caller at once is split into expand/migrate/contract.
+The plan is ready to hand over when it opens with the Intent the user confirmed, no task contains anything from What a Plan Does Not Contain, every behaviour is a Given/when/outcome, the plan names its seam, and any change that breaks every caller at once is split into expand/migrate/contract.
