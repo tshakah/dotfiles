@@ -5,7 +5,18 @@ description: Use when you have a spec or requirements for a multi-step task and 
 
 # Writing Implementation Plans
 
-## Step 1: Stress-test the domain before drafting tasks
+## Step 1: Find the intent
+
+Ticket text is evidence of intent, not proof of it: tickets are often generated or padded, so a line being in the ticket doesn't make it justified. Before anything else, work out the **intent**: the problem someone actually has, and what changes for them once it's solved.
+
+1. Read the ticket with what surrounds it: who raised it, comments, linked issues and epic, and the code it touches.
+2. State the intent in one or two sentences, as the person with the problem would put it.
+3. Map each requirement and acceptance criterion to the intent, or mark it **untraced**: generic quality boilerplate, edge cases nobody reported, implementation prescribed as a requirement, "should also" scope, a criterion restating another. Also mark a traced line whose cost the intent doesn't justify, and name the smaller version that would meet it.
+4. Put it to the user through `AskUserQuestion`: confirm or correct the intent, and keep, shrink or drop each marked line. When the sources don't reveal the intent, ask for it rather than infer it from the ticket text.
+
+Done when the user has confirmed the intent and answered every marked line. From then on, "needed" means needed by the confirmed intent, a line the user kept, or existing code; the rest of the ticket doesn't count.
+
+## Step 2: Stress-test the domain before drafting tasks
 
 Before writing a task, call Skill tool twice, for `domain-modeling` and `grilling`, to stress-test spec's terminology and edge cases. Resolve terminology conflicts and genuine edge cases here, at terminology/requirements level — not later, inside a task's Edge cases field, where only requirement-reachable cases belong (see "What a Plan Contains" below).
 
@@ -17,7 +28,7 @@ If you write code — even pseudocode, even "something like" code — stop. That
 
 ## Stance: KISS, YAGNI, POLA
 
-Hold these three while planning. Every task and behaviour must be needed today: by a requirement, an acceptance criterion, or existing code. A consequence chain ("this needs X, which needs Y, which needs a check on Y") is followed only as far as the requirement at its head is real. If the head is a feature that doesn't exist yet, the chain is not planned. A smaller plan is better, as long as it still meets every criterion.
+Hold these three while planning. Every task and behaviour must be needed today: by the confirmed intent, a ticket line the user kept, or existing code. A consequence chain ("this needs X, which needs Y, which needs a check on Y") is followed only as far as the requirement at its head is real. If the head is a feature that doesn't exist yet, the chain is not planned. A smaller plan is better, as long as it still meets every criterion.
 
 ## Output: write the plan to a file, don't print it
 
@@ -48,7 +59,7 @@ The finished plan is a deliverable the user hands to an implementing agent later
 
 **Files:** [files that will be touched, with a one-line reason why each one]
 
-**Needed now:** [the requirement, acceptance criterion or existing caller that needs this task today. "A future X might need it" does not count; with no answer, cut the task]
+**Needed now:** [the part of the confirmed intent, kept ticket line or existing caller that needs this task today. "A future X might need it" does not count; with no answer, cut the task]
 
 **Fit note:** [does this imply changes to existing abstractions? name them, or write "none"]
 
@@ -60,7 +71,7 @@ The finished plan is a deliverable the user hands to an implementing agent later
 - [stated as a behaviour, not as code; only those a requirement or a real caller makes reachable]
 ```
 
-End the plan with a **Non-goals** list: things a thorough plan might include that this one leaves out on purpose, each with the reason (no current requirement, no caller yet).
+Open the plan with the **Intent** the user confirmed in Step 1. End it with a **Non-goals** list: things a thorough plan might include that this one leaves out on purpose, each ticket line the user dropped among them, each with the reason (no current requirement, no caller yet, dropped by the user).
 
 ### Behaviours are assertions, not instructions
 
@@ -135,4 +146,4 @@ Once every task is done, the agent holding the whole plan offers the user a retr
 
 Your plan is the input to step 1. Write it so the behaviours are clear enough to become test names and assertions directly.
 
-The plan is ready to hand over when no task contains anything from What a Plan Does Not Contain, every behaviour is a Given/when/outcome, every task has a Needed now and a fit note naming its seam, and any change that breaks every caller at once is split into expand/migrate/contract.
+The plan is ready to hand over when it opens with the Intent the user confirmed, no task contains anything from What a Plan Does Not Contain, every behaviour is a Given/when/outcome, every task has a Needed now and a fit note naming its seam, and any change that breaks every caller at once is split into expand/migrate/contract.
