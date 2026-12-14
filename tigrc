@@ -2,3 +2,6 @@ bind status a !git commit --amend
 bind status D !@?rm %(file)
 
 bind status <Ctrl-d> !sh -c 'git diff HEAD | delta'
+bind main <Ctrl-d> !git show %(commit)
+bind diff <Ctrl-d> !git show %(commit)
+bind stage <Ctrl-d> !sh -c 'git diff HEAD -- %(file) | delta'
