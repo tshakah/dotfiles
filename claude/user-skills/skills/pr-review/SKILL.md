@@ -84,6 +84,21 @@ Two failure modes to look for:
 Carry the list into Step 5 for the test-coverage agent. A diff adding no doubles skips this step
 in one line.
 
+## Step 1d: Static checks
+
+Mechanical problems (warnings, formatting, naming, nesting depth, cyclomatic complexity, type errors, known-insecure patterns) belong to tools, not to review agents' judgement. Run every static check the stack has, in the worktree, on the changed files:
+
+1. **Compiler** with warnings shown (`mix compile --warnings-as-errors`, `tsc --noEmit`, ...).
+2. **Formatter** in check mode.
+3. **Linter**, strict. Read its config: complexity and nesting checks it disables haven't run.
+4. **Type checker** (dialyzer, mypy, ...).
+5. **Security scanner** (sobelow, semgrep, ...).
+6. **CI scanners' results**: for every third-party check in `statusCheckRollup`, failing or not, fetch what it reported (`gh api repos/{owner}/{repo}/commits/<head>/check-runs`, then each run's `output`). A failing scanner whose details weren't read is a gap.
+
+Use the repo's own commands first: its CI workflow, pre-commit config, and build-tool scripts and aliases. A check the repo doesn't wire into CI or pre-commit is an Important finding (no **guardrail**). Then run the stack's standard tool with its defaults if it runs without changing tracked files. If it can't, say it wasn't run and why.
+
+Pass the output to every Step 5 agent, and tell them not to re-raise anything it already reports. Step 7 reports tool output as one finding per rule, listing its lines, not one finding per line.
+
 ## Step 2: Resolve what was intended
 
 Three sources, in priority order:
@@ -106,6 +121,8 @@ Inline, before spawning agents — cheap, and feeds the fit dimension. Compare t
 
 Flag: **scope creep** (diff changes neither source accounts for), **missing work** (acceptance criteria the diff doesn't address), **description drift** (description describes something the diff doesn't do), **silent changes** (functional changes explained nowhere).
 
+Then read the whole diff yourself and write a one-line **first impression** of it as a whole, before any agent reports shape your view. Step 7 checks the report against it.
+
 ## Step 4: Read what has already been said
 
 `gh pr view <n> --comments`, plus review threads via `gh api repos/{owner}/{repo}/pulls/<n>/comments`.
@@ -116,7 +133,7 @@ Summarise unresolved threads and blocking feedback; pass already-raised points t
 
 Don't merge dimensions into one agent: one reviewer covering everything dilutes the per-dimension "assume a flaw exists" posture, and an easy "looks fine" on one axis bleeds into how hard it looks at the next.
 
-Every agent gets: worktree path as working directory, diff and commit-range commands from Step 1, resolved intent from Step 2, already-raised list from Step 4.
+Every agent gets: worktree path as working directory, diff and commit-range commands from Step 1, static-check output from Step 1d, resolved intent from Step 2, already-raised list from Step 4.
 
 **Three dimensions reuse the sibling skills' briefs.** Before spawning, read the current `SKILL.md` of `comment-check`, `commit-check`, and `fit-check` (read-only — don't edit them) and extract each one's quoted agent brief **verbatim**. Don't paraphrase or reconstruct from memory: the point is picking up whatever each skill currently says, including changes since this skill was written. Where a brief has a bracketed placeholder for the diff command, substitute `git diff $BASE HEAD`. Agent runs in the checked-out worktree, so the briefs' `HEAD`-relative commands resolve to the PR's head, as intended.
 
@@ -124,7 +141,7 @@ Every agent gets: worktree path as working directory, diff and commit-range comm
 2. **Commits** — `commit-check`'s brief, scoped to `$BASE..HEAD`.
 3. **Fit** — `fit-check`'s brief, with Step 2's resolved intent as "what was intended" and Step 3's alignment findings as a starting point, not a conclusion.
 
-**Three dimensions are specific to reviewing code you didn't write.** Each gets the shared preamble below plus its own body.
+**Five dimensions are specific to reviewing code you didn't write.** Each gets the shared preamble below plus its own body.
 
 > Shared preamble: You're reviewing a pull request you didn't write. Assume a defect of your dimension's kind exists in this diff; your job is to find it. The author already believes this change is correct — agreeing adds nothing. Don't lead with praise, don't soften a finding with "minor" or "nitpick" hedging, and don't filter findings by a confidence threshold: report what you found and state uncertainty in words. Read surrounding code before flagging anything — at least the whole file, and the callers, for any change you call out. Don't score anything out of 10. These points were already raised on the PR; don't repeat them: [list].
 
@@ -135,6 +152,10 @@ Correctness and security also get the Step 1b hotspot list, as a hint for where 
 5. **Security** — Focus on code-level patterns automated scanners miss. Look for: authentication and authorization gaps on newly reachable paths (including "the caller already checked" assumptions the diff makes); input reaching a query, shell, filesystem path, template, or deserializer without validation; secrets or credentials in code, config, logs, or error messages; data exposed to a wider audience than before; changes to session, token, or crypto handling. State the attacker, entry point, and what they get. If a path looks safe because of a check elsewhere, name the check and its file.
 
 6. **Test coverage** — Judge behavioural coverage, not line coverage. CI's pass/fail (from Step 1's `statusCheckRollup`) already says the suite runs green — don't re-run it wholesale to confirm. CI doesn't say whether a new or changed test actually asserts the behaviour it's meant to cover, versus merely exercising it. For each behaviour the diff adds or changes, ask whether a test would fail if it regressed. When a test looks suspiciously weak, confirm directly: revert only the production-code hunk in the worktree, leave the test as-is, run that one test — still passes means it isn't covering the behaviour it claims; restore the hunk after. Look for: new branches and error paths with no test; validation added with no invalid-input case; tests changed to accommodate the new behaviour rather than passing naturally; tests coupled to implementation detail so a refactor breaks them without a behaviour change. Name the specific untested behaviour and the failure it would let through, not a coverage percentage. CI still pending or failed outright: say so; don't treat the diff as verified.
+
+7. **Maintainability** — Assume this code should not be merged as written. Judge the whole diff as code the team will inherit, not line by line. Judge with your own eyes, not a checklist: the standards dimension owns written rules. Look for: functions doing several jobs; deep nesting, and else-if chains written as nested `if`s; parallel implementations of one rule that disagree; hidden state (process dictionary, globals, module attributes used as mutable state); interfaces that are hard to call correctly (positional booleans, mixed return shapes, mixed key types); dead code and no-op expressions; names that break the language's conventions. Fit owns duplication against the wider codebase; this dimension owns the diff's own quality. Use Step 1d's output as evidence of volume, but don't re-raise its individual hits. End with a **verdict**: *merge*, *fix* (the listed changes are enough), or *rewrite* (fixing item by item would touch most of the diff). Give the reasons, with lines.
+
+8. **Standards** — Read the repo's coding standards, its stack's instruction files, and every file in `.claude/rules/` at the root of the checkout the review started from, not the worktree (the user's local standards, which count as much as the repo's). Apply every rule to every changed file it covers, skipping rules a Step 1d tool already enforces. For each breach, give file:line, the rule (file and number), and the rewrite the rule asks for. Report only breaches of a written rule, not your own taste. Done when each rule is either reported as breached or listed as checked.
 
 A dimension may be skipped only when the diff plainly can't contain that class of defect (e.g. no test dimension on a pure documentation PR). State any skip and its reason in the report.
 
@@ -158,13 +179,15 @@ When the project has no runnable form this machine can start (no licence, missin
 
 This skill never posts to the PR. Its job ends at handing the user a list to work through themselves.
 
-Open with a brief context line: CI status from Step 1, Step 1b hotspot list if not empty, and what Step 6 ran and couldn't run. Context, not findings — don't number them. A failing Step 6 outcome is Blocking. An outcome no caller can reach yet is a Question.
+Open with the maintainability agent's **verdict** and its reasons in one to three lines. On *rewrite*, say so before any itemised finding: the items are then evidence for the verdict, not a to-do list.
+
+Then give a brief context line: CI status from Step 1, Step 1b hotspot list if not empty, and what Step 6 ran and couldn't run. Context, not findings — don't number them. A failing Step 6 outcome is Blocking. An outcome no caller can reach yet is a Question.
 
 Group by severity, not by agent — the author doesn't care which agent found it:
 
 - **Blocking** — bugs, security vulnerabilities, data-loss risk, missing work against the ticket's acceptance criteria
-- **Important** — untested new behaviour, error handling hiding failures, misleading comments or commit messages, fit problems that will cause drift
-- **Minor** — style, redundant comments, wording
+- **Important** — untested new behaviour, error handling hiding failures, misleading comments or commit messages, fit problems that will cause drift, structural problems from the maintainability dimension, breaches of written standards
+- **Minor** — formatting, redundant comments, wording
 - **Question** — needs the author's judgment; a `Discuss` finding from any dimension lands here
 
 `Amend` findings from comment/commit/fit dimensions are Minor unless the finding is that something states something untrue — a comment misdescribing the code, or a commit message misdescribing its diff — which is Important.
@@ -175,7 +198,9 @@ Each finding: file:line (or commit sha), what's wrong, and why — one to three 
 
 Don't call `gh pr review`, `gh pr comment`, or `gh api` with a write method, and don't offer to post on the user's behalf. Posting, if it happens, is the user's action alone.
 
-Report is ready when every finding has its section number, none repeats a Step 4 point, every dimension that found nothing has said what it checked (send it back if not), and every Step 6 outcome and caller is marked works, fails, or not run.
+Every finding an agent returned appears in the report, or in a closing **Dropped** list giving each one and the reason it was cut (duplicate of another finding, already raised, wrong on checking). "Only style" is not a reason to cut.
+
+Report is ready when it opens with the verdict, every finding has its section number, none repeats a Step 4 point, every agent finding is reported or on the Dropped list, the report either reflects Step 3's first impression or says why not, every dimension that found nothing has said what it checked (send it back if not), and every Step 6 outcome and caller is marked works, fails, or not run.
 
 ## Step 8: Clean up
 
